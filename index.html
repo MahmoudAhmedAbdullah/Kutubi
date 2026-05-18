@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="theme-color" content="#1a0f0a"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="كُتُبي"/>
+  <meta name="description" content="مكتبتك الشخصية - نظّم كتبك واحفظ اقتباساتك"/>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="apple-touch-icon" href="icons/icon-192.png"/>
+  <title>كُتُبي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+    :root {
+      --ink: #1a0f0a;
+      --parchment: #f5efe6;
+      --gold: #c9933a;
+      --gold-light: #e8b96a;
+      --gold-dim: rgba(201,147,58,0.15);
+      --rust: #8b3a2a;
+      --teal: #2a6b6b;
+      --teal-light: #3d9090;
+      --cream: #fdf8f0;
+      --shadow: rgba(26,15,10,0.15);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    html, body { height:100%; overflow:hidden; }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: var(--ink);
+      color: var(--ink);
+      direction: rtl;
+    }
+
+    #app {
+      max-width: 430px;
+      margin: 0 auto;
+      height: 100dvh;
+      background: var(--cream);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      background: var(--ink);
+      padding: calc(var(--safe-top) + 20px) 24px 0;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .header::before {
+      content:'';
+      position:absolute; inset:0;
+      background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23c9933a' fill-opacity='0.07'%3E%3Cpath d='M20 20.5V18H0v5h5v5H0v5h20v-2.5h.5V20.5H20zm-2 0H5.5V5H18v15.5zM40 20v2.5h.5V20H40zm0-5H20v5h5v5h-5v10h20V20h-5v-5h5V0H20v15h20z'/%3E%3C/g%3E%3C/svg%3E");
+      opacity:0.5;
+    }
+    .header-inner { position:relative; z-index:1; }
+    .header-title {
+      font-family: 'Amiri', serif;
+      font-size: 38px;
+      color: var(--gold);
+      text-align: center;
+      letter-spacing: 3px;
+      line-height: 1;
+    }
+    .header-sub {
+      font-size: 11px;
+      color: rgba(201,147,58,0.55);
+      text-align: center;
+      margin-top: 3px;
+      letter-spacing: 4px;
+      font-weight: 300;
+    }
+    .header-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 8px 0 0;
+    }
+    .btn-backup {
+      background: rgba(201,147,58,0.12);
+      border: 1px solid rgba(201,147,58,0.3);
+      color: var(--gold);
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 11px;
+      font-family: 'Cairo', sans-serif;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.2s;
+    }
+    .btn-backup:active { background: rgba(201,147,58,0.25); }
+    .ornament {
+      display:flex; align-items:center; justify-content:center;
+      gap:10px; margin: 10px 0 0;
+    }
+    .orn-line { height:1px; width:55px; }
+    .orn-line.l { background: linear-gradient(90deg, transparent, var(--gold)); }
+    .orn-line.r { background: linear-gradient(90deg, var(--gold), transparent); }
+    .orn-diamond { width:5px; height:5px; background:var(--gold); transform:rotate(45deg); }
+
+    /* ── TABS ── */
+    .tabs {
+      background: var(--ink);
+      padding: 10px 16px 14px;
+      display:flex; gap:8px;
+      flex-shrink:0;
+    }
+    .tab {
+      flex:1; padding:10px 6px;
+      border: 1.5px solid rgba(201,147,58,0.25);
+      background:transparent;
+      color: rgba(201,147,58,0.55);
+      border-radius: 10px;
+      font-family: 'Cairo', sans-serif;
+      font-size: 13px; font-weight:700;
+      cursor:pointer;
+      transition: all 0.25s;
+    }
+    .tab.active { background:var(--gold); color:var(--ink); border-color:var(--gold); }
+
+    /* ── SCROLL CONTENT ── */
+    .content {
+      flex:1; overflow-y:auto;
+      padding: 18px 14px calc(var(--safe-bottom) + 80px);
+      overscroll-behavior: contain;
+    }
+    .content::-webkit-scrollbar { display:none; }
+
+    /* ── FAB ── */
+    .fab {
+      position: absolute;
+      bottom: calc(var(--safe-bottom) + 20px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 398px;
+      padding: 15px;
+      background: linear-gradient(135deg, var(--teal) 0%, var(--teal-light) 100%);
+      color: white;
+      border: none; border-radius: 14px;
+      font-family: 'Cairo', sans-serif;
+      font-size: 15px; font-weight:800;
+      cursor:pointer;
+      display:flex; align-items:center; justify-content:center; gap:8px;
+      box-shadow: 0 6px 28px rgba(42,107,107,0.45);
+      transition: transform 0.2s, box-shadow 0.2s;
+      z-index:10;
+    }
+    .fab:active { transform: translateX(-50%) scale(0.97); box-shadow: 0 3px 14px rgba(42,107,107,0.3); }
+
+    /* ── BOOK CARD ── */
+    .book-card {
+      background: white;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 14px var(--shadow);
+      border: 1px solid rgba(201,147,58,0.1);
+      cursor:pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      position:relative; overflow:hidden;
+      display:flex; gap:14px; align-items:flex-start;
+    }
+    .book-card::after {
+      content:'';
+      position:absolute; right:0; top:0; bottom:0; width:4px;
+      background: linear-gradient(180deg, var(--gold), var(--rust));
+      border-radius: 0 16px 16px 0;
+    }
+    .book-card:active { transform: scale(0.98); }
+
+    .book-cover {
+      width:52px; height:72px;
+      border-radius:7px;
+      display:flex; align-items:center; justify-content:center;
+      font-size:26px; flex-shrink:0;
+      box-shadow: 3px 4px 12px rgba(0,0,0,0.25);
+    }
+    .book-info { flex:1; min-width:0; }
+    .book-title {
+      font-family: 'Amiri', serif;
+      font-size: 17px; font-weight:700;
+      color: var(--ink);
+      white-space: nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .book-author { font-size:12px; color:var(--teal); font-weight:600; margin-top:2px; }
+    .book-meta { display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+    .progress-wrap { flex:1; height:6px; background:var(--gold-dim); border-radius:3px; overflow:hidden; min-width:50px; }
+    .progress-fill { height:100%; background:linear-gradient(90deg,var(--gold),var(--gold-light)); border-radius:3px; transition:width 0.5s; }
+    .page-badge {
+      font-size:11px; color:var(--rust); font-weight:700;
+      background: rgba(139,58,42,0.09); padding:2px 8px; border-radius:20px; white-space:nowrap;
+    }
+    .stars { color:var(--gold); font-size:12px; letter-spacing:1px; }
+    .quote-count { font-size:11px; color:#aaa; }
+
+    /* ── EMPTY STATE ── */
+    .empty { text-align:center; padding:60px 20px; color:#ccc; }
+    .empty-icon { font-size:64px; display:block; margin-bottom:14px; }
+    .empty-text { font-family:'Amiri',serif; font-size:19px; }
+
+    /* ── MODAL OVERLAY ── */
+    .overlay {
+      position:fixed; inset:0;
+      background: rgba(26,15,10,0.72);
+      z-index:200;
+      display:flex; align-items:flex-end; justify-content:center;
+      backdrop-filter: blur(5px);
+      animation: fadeIn 0.2s;
+    }
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+    .modal {
+      background: var(--cream);
+      border-radius: 26px 26px 0 0;
+      width:100%; max-width:430px;
+      padding: 0 20px calc(var(--safe-bottom) + 24px);
+      max-height: 92dvh;
+      overflow-y: auto;
+      animation: slideUp 0.35s cubic-bezier(0.34,1.4,0.64,1);
+    }
+    .modal::-webkit-scrollbar { display:none; }
+    @keyframes slideUp { from{transform:translateY(100%); opacity:0} to{transform:translateY(0); opacity:1} }
+
+    .handle { width:38px; height:4px; background:rgba(26,15,10,0.18); border-radius:2px; margin:14px auto 18px; }
+    .modal-title {
+      font-family:'Amiri',serif; font-size:22px;
+      color:var(--ink); text-align:center; margin-bottom:20px;
+    }
+
+    /* ── FORM ── */
+    .input-group { margin-bottom:14px; }
+    .input-label { display:block; font-size:12px; font-weight:700; color:var(--teal); margin-bottom:6px; letter-spacing:0.5px; }
+    .input-field, .textarea-field {
+      width:100%; padding:12px 14px;
+      border:1.5px solid rgba(201,147,58,0.28);
+      border-radius:11px; background:white;
+      font-family:'Cairo',sans-serif; font-size:14px; color:var(--ink);
+      direction:rtl; outline:none;
+      transition:border-color 0.2s;
+      -webkit-appearance:none;
+    }
+    .input-field:focus, .textarea-field:focus { border-color:var(--gold); }
+    .textarea-field {
+      font-family:'Amiri',serif; font-size:15px;
+      resize:vertical; min-height:100px; line-height:1.75;
+    }
+
+    /* ── COLOR PICKER ── */
+    .color-picker { display:flex; gap:9px; flex-wrap:wrap; }
+    .color-dot {
+      width:33px; height:33px; border-radius:50%;
+      cursor:pointer; border:3px solid transparent;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .color-dot.sel { border-color:var(--ink); transform:scale(1.2); }
+
+    /* ── ACTION GRID ── */
+    .act-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .act-card {
+      background:white; border:1.5px solid rgba(201,147,58,0.18);
+      border-radius:14px; padding:16px 10px; text-align:center;
+      cursor:pointer; transition: all 0.25s;
+    }
+    .act-card:active { background:var(--gold-dim); border-color:var(--gold); transform:scale(0.97); }
+    .act-icon { font-size:30px; display:block; margin-bottom:8px; }
+    .act-label { font-size:13px; font-weight:700; color:var(--ink); }
+    .act-desc { font-size:11px; color:#999; margin-top:3px; }
+
+    /* ── BOOK DETAIL HEADER ── */
+    .bk-head {
+      background:var(--ink);
+      margin: 0 -20px 20px;
+      padding: 22px 20px 18px;
+      text-align:center;
+      position:relative; overflow:hidden;
+    }
+    .bk-head::before {
+      content:'';
+      position:absolute; inset:0;
+      background-image: url("data:image/svg+xml,%3Csvg width='30' height='30' viewBox='0 0 30 30' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M15 0L0 15l15 15 15-15z' fill='%23c9933a' fill-opacity='0.05'/%3E%3C/svg%3E");
+    }
+    .bk-cover-lg {
+      width:68px; height:92px;
+      border-radius:9px; margin:0 auto 14px;
+      display:flex; align-items:center; justify-content:center;
+      font-size:32px;
+      box-shadow: 6px 8px 24px rgba(0,0,0,0.45);
+      position:relative; z-index:1;
+    }
+    .bk-title { font-family:'Amiri',serif; font-size:21px; color:var(--gold); position:relative; z-index:1; }
+    .bk-author { font-size:12px; color:rgba(201,147,58,0.6); margin-top:3px; position:relative; z-index:1; }
+
+    /* ── QUOTE CARD ── */
+    .quote-card {
+      background:white; border-radius:12px;
+      padding:13px 36px 13px 14px;
+      margin-bottom:10px;
+      border-right:3px solid var(--gold);
+      box-shadow:0 2px 10px var(--shadow);
+      position:relative;
+    }
+    .quote-text { font-family:'Amiri',serif; font-size:15px; color:var(--ink); line-height:1.75; }
+    .quote-meta { font-size:11px; color:#bbb; margin-top:7px; text-align:left; direction:ltr; }
+    .quote-del {
+      position:absolute; top:8px; left:8px;
+      background:none; border:none; font-size:16px; cursor:pointer;
+      opacity:0.45; transition:opacity 0.2s; padding:4px;
+    }
+    .quote-del:hover { opacity:1; }
+
+    /* ── STAR RATING ── */
+    .star-row { display:flex; gap:8px; justify-content:center; margin:12px 0; }
+    .star-btn {
+      background:none; border:none; cursor:pointer;
+      font-size:38px; line-height:1;
+      transition: transform 0.15s;
+    }
+    .star-btn:active { transform:scale(1.4); }
+    .rating-label { text-align:center; font-family:'Amiri',serif; font-size:17px; color:var(--ink); min-height:26px; }
+
+    /* ── PROGRESS DISPLAY ── */
+    .prog-box {
+      background: var(--gold-dim);
+      border-radius:11px; padding:12px 14px; margin-top:4px;
+    }
+    .prog-label { font-size:12px; font-weight:700; color:var(--teal); margin-bottom:8px; }
+    .prog-bar-lg { height:10px; background:rgba(201,147,58,0.15); border-radius:5px; overflow:hidden; }
+    .prog-fill-lg { height:100%; background:linear-gradient(90deg,var(--gold),var(--gold-light)); border-radius:5px; transition:width 0.4s; }
+    .prog-pct { text-align:center; font-size:14px; font-weight:800; color:var(--gold); margin-top:8px; }
+
+    /* ── AUDIO RECORDER ── */
+    .audio-box { text-align:center; padding:24px 20px; }
+    .rec-btn {
+      width:80px; height:80px; border-radius:50%;
+      border:none; background:var(--rust); color:white;
+      font-size:30px; cursor:pointer; display:block; margin:0 auto;
+      transition: all 0.2s;
+      box-shadow:0 5px 22px rgba(139,58,42,0.45);
+    }
+    .rec-btn.on { background:#e53e3e; animation:pulse 1.1s infinite; }
+    @keyframes pulse {
+      0%,100%{box-shadow:0 0 0 0 rgba(229,62,62,0.45)}
+      50%{box-shadow:0 0 0 22px rgba(229,62,62,0)}
+    }
+    .rec-label { margin-top:16px; font-size:14px; font-weight:700; color:#888; }
+    .rec-label.on { color:#e53e3e; }
+    .rec-time { font-size:28px; font-weight:900; color:var(--ink); margin-top:6px; font-variant-numeric:tabular-nums; }
+
+    /* ── BUTTONS ── */
+    .btn-primary {
+      width:100%; padding:14px;
+      background:var(--ink); color:var(--gold);
+      border:none; border-radius:13px;
+      font-family:'Cairo',sans-serif; font-size:15px; font-weight:800;
+      cursor:pointer; margin-top:14px;
+      transition: background 0.2s, transform 0.15s;
+      -webkit-appearance:none;
+    }
+    .btn-primary:active { transform:scale(0.98); background:var(--rust); }
+    .btn-secondary {
+      width:100%; padding:12px;
+      background:transparent; color:#999;
+      border:1.5px solid #e0d8d0;
+      border-radius:13px;
+      font-family:'Cairo',sans-serif; font-size:14px;
+      cursor:pointer; margin-top:8px;
+      -webkit-appearance:none;
+    }
+    .btn-danger {
+      width:100%; padding:12px;
+      background:transparent; color:#e53e3e;
+      border:1.5px solid rgba(229,62,62,0.3);
+      border-radius:13px;
+      font-family:'Cairo',sans-serif; font-size:14px;
+      cursor:pointer; margin-top:8px;
+    }
+
+    .divider {
+      display:flex; align-items:center; gap:10px;
+      margin:4px 0 16px; font-size:11px; font-weight:700;
+      color:rgba(201,147,58,0.5); letter-spacing:1px;
+    }
+    .divider::before, .divider::after {
+      content:''; flex:1; height:1px; background:rgba(201,147,58,0.18);
+    }
+
+    input[type=file] { display:none; }
+
+    /* ── INSTALL TOAST ── */
+    .install-toast {
+      position:absolute; bottom: calc(var(--safe-bottom) + 74px);
+      left:14px; right:14px;
+      background: var(--ink);
+      color: var(--gold);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display:flex; align-items:center; gap:12px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+      z-index:50;
+      animation: slideUp 0.4s cubic-bezier(0.34,1.4,0.64,1);
+    }
+    .install-toast-text { flex:1; font-size:13px; font-weight:600; line-height:1.4; }
+    .install-toast-btn {
+      background:var(--gold); color:var(--ink);
+      border:none; border-radius:8px;
+      padding:7px 13px; font-family:'Cairo',sans-serif;
+      font-size:12px; font-weight:800; cursor:pointer; white-space:nowrap;
+    }
+    .install-close { background:none; border:none; color:rgba(201,147,58,0.5); font-size:18px; cursor:pointer; }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+const COVER_COLORS = [
+  { bg:'#2a6b6b', emoji:'📗' }, { bg:'#8b3a2a', emoji:'📕' },
+  { bg:'#1a0f0a', emoji:'📘' }, { bg:'#5a3e78', emoji:'📒' },
+  { bg:'#2d5a27', emoji:'📙' }, { bg:'#7a5230', emoji:'📔' },
+  { bg:'#3a5a8b', emoji:'📓' }, { bg:'#8b6a2a', emoji:'📚' },
+];
+
+const RATING_LABELS = ['','ضعيف','مقبول','جيد','رائع','ممتاز جداً'];
+
+// ─── IndexedDB Storage (persistent, won't be cleared as temp cache) ──────────
+const DB_NAME = 'kutubi_db';
+const DB_VERSION = 1;
+const STORE_NAME = 'books';
+let db = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    if (db) return resolve(db);
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE_NAME)) {
+        d.createObjectStore(STORE_NAME, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = e => { db = e.target.result; resolve(db); };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function loadBooksFromDB() {
+  try {
+    const d = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = d.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).getAll();
+      req.onsuccess = () => {
+        const books = req.result;
+        if (!books || books.length === 0) {
+          // Try migrating from localStorage if exists
+          const ls = localStorage.getItem('kutubi_books');
+          if (ls) {
+            const migrated = JSON.parse(ls);
+            saveBooksDB(migrated);
+            localStorage.removeItem('kutubi_books');
+            resolve(migrated);
+          } else {
+            resolve(null);
+          }
+        } else {
+          resolve(books);
+        }
+      };
+      req.onerror = () => resolve(null);
+    });
+  } catch(e) { return null; }
+}
+
+async function saveBooksDB(books) {
+  try {
+    const d = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = d.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      store.clear();
+      books.forEach(b => store.put(b));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch(e) {}
+}
+
+function getDefaults() {
+  return [
+    { id:1, title:'البؤساء', author:'فيكتور هوغو', status:'done',
+      page:1500, totalPages:1500, color:COVER_COLORS[0], rating:5,
+      quotes:[{ id:1, text:'المستقبل له أسماء كثيرة. للضعفاء يُسمى المستحيل، للجبناء يُسمى المجهول، للشجعان يُسمى الفرصة.', date:'٢٠٢٤/١/٥', type:'text' }] },
+    { id:2, title:'١٠٠ عام من العزلة', author:'غابرييل غارسيا ماركيز', status:'reading',
+      page:230, totalPages:471, color:COVER_COLORS[1], rating:0, quotes:[] },
+  ];
+}
+
+// Sync wrapper that queues saves (state.books is always in memory)
+function saveBooks(books) {
+  saveBooksDB(books); // fire and forget
+}
+
+function loadBooks() {
+  // Returns defaults synchronously; DB load will re-render after init
+  return getDefaults();
+}
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let state = {
+  books: loadBooks(),
+  tab: 'reading',
+  modal: null,
+  selectedBook: null,
+  quoteMode: null,
+  form: { title:'', author:'', totalPages:'', colorIdx:0 },
+  quoteText: '',
+  newPage: '',
+  tempRating: 0,
+  recording: false,
+  recordingTime: 0,
+  tempAudioSecs: 0,
+};
+
+let recInterval = null;
+let deferredInstall = null;
+let showInstallToast = false;
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstall = e;
+  showInstallToast = true;
+  render();
+});
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function pct(book) { return Math.min(100, Math.round((book.page / book.totalPages) * 100)); }
+function fmt(s) { return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; }
+
+function updateBook(id, updates) {
+  state.books = state.books.map(b => b.id === id ? {...b, ...updates} : b);
+  if (state.selectedBook?.id === id) state.selectedBook = {...state.selectedBook, ...updates};
+  saveBooks(state.books);
+}
+
+function addQuote(type, text) {
+  const q = { id:Date.now(), text, date: new Date().toLocaleDateString('ar-EG'), type };
+  const quotes = [...(state.selectedBook.quotes||[]), q];
+  updateBook(state.selectedBook.id, { quotes });
+  state.quoteText = '';
+  state.quoteMode = null;
+  state.modal = 'quotes';
+  render();
+}
+
+function closeModal() {
+  if (state.recording) { clearInterval(recInterval); state.recording = false; state.recordingTime = 0; }
+  state.modal = null; state.quoteMode = null; state.quoteText = ''; state.newPage = '';
+  render();
+}
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+function render() {
+  const app = document.getElementById('app');
+  const filtered = state.books.filter(b => b.status === state.tab);
+
+  app.innerHTML = `
+    ${renderHeader()}
+    ${renderTabs()}
+    <div class="content" id="content">
+      ${filtered.length === 0
+        ? `<div class="empty"><span class="empty-icon">📚</span><div class="empty-text">لا توجد كتب هنا بعد</div></div>`
+        : filtered.map(renderBookCard).join('')}
+    </div>
+    <button class="fab" onclick="openAdd()">＋ &nbsp;إضافة كتاب جديد</button>
+    ${showInstallToast ? renderInstallToast() : ''}
+    ${state.modal ? renderModal() : ''}
+  `;
+  attachEvents();
+}
+
+function renderHeader() {
+  return `
+  <div class="header">
+    <div class="header-inner">
+      <div class="header-title">كُتُبـي</div>
+      <div class="header-sub">مكتبتك الشخصية</div>
+      <div class="header-actions">
+        <button class="btn-backup" onclick="exportData()">⬇️ تصدير نسخة احتياطية</button>
+        <button class="btn-backup" onclick="importData()">⬆️ استيراد</button>
+      </div>
+      <div class="ornament">
+        <div class="orn-line l"></div>
+        <div class="orn-diamond"></div>
+        <div class="orn-line r"></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderTabs() {
+  return `
+  <div class="tabs">
+    <button class="tab ${state.tab==='reading'?'active':''}" onclick="setTab('reading')">📖 أقرأ الآن</button>
+    <button class="tab ${state.tab==='done'?'active':''}" onclick="setTab('done')">✅ أنهيتها</button>
+  </div>`;
+}
+
+function renderBookCard(book) {
+  const p = pct(book);
+  return `
+  <div class="book-card" onclick="openBook(${book.id})">
+    <div class="book-cover" style="background:${book.color.bg}">${book.color.emoji}</div>
+    <div class="book-info">
+      <div class="book-title">${book.title}</div>
+      <div class="book-author">${book.author}</div>
+      <div class="book-meta">
+        <div class="progress-wrap"><div class="progress-fill" style="width:${p}%"></div></div>
+        <span class="page-badge">ص ${book.page} / ${book.totalPages}</span>
+        ${book.rating > 0 ? `<span class="stars">${'★'.repeat(book.rating)}</span>` : ''}
+        ${book.quotes?.length ? `<span class="quote-count">💬 ${book.quotes.length}</span>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderInstallToast() {
+  return `
+  <div class="install-toast">
+    <span style="font-size:22px">📲</span>
+    <div class="install-toast-text">ثبّت كُتُبي على شاشتك الرئيسية للوصول السريع</div>
+    <button class="install-toast-btn" onclick="installApp()">تثبيت</button>
+    <button class="install-close" onclick="hideToast()">✕</button>
+  </div>`;
+}
+
+function renderModal() {
+  const m = state.modal;
+  const b = state.selectedBook;
+
+  let inner = '';
+
+  if (m === 'add') {
+    inner = `
+      <div class="modal-title">📖 إضافة كتاب جديد</div>
+      <div class="input-group">
+        <label class="input-label">اسم الكتاب *</label>
+        <input class="input-field" id="f-title" placeholder="أدخل اسم الكتاب" value="${state.form.title}"/>
+      </div>
+      <div class="input-group">
+        <label class="input-label">اسم المؤلف</label>
+        <input class="input-field" id="f-author" placeholder="أدخل اسم المؤلف" value="${state.form.author}"/>
+      </div>
+      <div class="input-group">
+        <label class="input-label">عدد الصفحات</label>
+        <input class="input-field" id="f-pages" type="number" inputmode="numeric" placeholder="مثال: 350" value="${state.form.totalPages}"/>
+      </div>
+      <div class="input-group">
+        <label class="input-label">لون الغلاف</label>
+        <div class="color-picker">
+          ${COVER_COLORS.map((c,i)=>`<div class="color-dot${state.form.colorIdx===i?' sel':''}" style="background:${c.bg}" onclick="setColor(${i})"></div>`).join('')}
+        </div>
+      </div>
+      <button class="btn-primary" onclick="addBook()">✓ &nbsp;حفظ الكتاب</button>
+      <button class="btn-secondary" onclick="closeModal()">إلغاء</button>`;
+  }
+
+  else if (m === 'book' && b) {
+    inner = `
+      <div class="bk-head">
+        <div class="bk-cover-lg" style="background:${b.color.bg}">${b.color.emoji}</div>
+        <div class="bk-title">${b.title}</div>
+        <div class="bk-author">${b.author}</div>
+      </div>
+      <div class="act-grid">
+        <div class="act-card" onclick="openQuotes()">
+          <span class="act-icon">💬</span>
+          <div class="act-label">الاقتباسات</div>
+          <div class="act-desc">${b.quotes?.length||0} اقتباس</div>
+        </div>
+        <div class="act-card" onclick="openPage()">
+          <span class="act-icon">🔖</span>
+          <div class="act-label">آخر صفحة</div>
+          <div class="act-desc">ص ${b.page}</div>
+        </div>
+        <div class="act-card" onclick="openRating()">
+          <span class="act-icon">⭐</span>
+          <div class="act-label">التقييم</div>
+          <div class="act-desc">${b.rating>0?`${b.rating} / 5`:'لم يُقيَّم'}</div>
+        </div>
+        <div class="act-card" onclick="toggleStatus()">
+          <span class="act-icon">${b.status==='reading'?'✅':'📖'}</span>
+          <div class="act-label">${b.status==='reading'?'انتهيت منه':'أقرأه الآن'}</div>
+          <div class="act-desc">تغيير الحالة</div>
+        </div>
+      </div>
+      <button class="btn-danger" onclick="deleteBook()">🗑 حذف الكتاب</button>
+      <button class="btn-secondary" onclick="closeModal()">إغلاق</button>`;
+  }
+
+  else if (m === 'quotes' && b) {
+    const qs = b.quotes||[];
+    inner = `
+      <div class="modal-title">💬 اقتباسات "${b.title}"</div>
+      <button class="btn-primary" style="margin-bottom:16px" onclick="state.modal='addQuote';render()">＋ إضافة اقتباس</button>
+      ${qs.length===0
+        ? `<div class="empty"><span class="empty-icon">✍️</span><div class="empty-text">لا توجد اقتباسات</div></div>`
+        : qs.map(q=>`
+          <div class="quote-card">
+            <button class="quote-del" onclick="deleteQuote(${q.id})">🗑</button>
+            <div class="quote-text">${q.type==='audio'?'🎙️ ':q.type==='image'?'📷 ':'❝ '}${q.text}</div>
+            <div class="quote-meta">${q.date}</div>
+          </div>`).join('')}
+      <button class="btn-secondary" onclick="state.modal='book';render()">رجوع</button>`;
+  }
+
+  else if (m === 'addQuote') {
+    const qm = state.quoteMode;
+    if (!qm) {
+      inner = `
+        <div class="modal-title">➕ إضافة اقتباس</div>
+        <div class="divider">اختر طريقة الإضافة</div>
+        <div class="act-grid">
+          <div class="act-card" onclick="state.quoteMode='text';render()">
+            <span class="act-icon">✍️</span>
+            <div class="act-label">كتابة</div>
+            <div class="act-desc">اكتب يدوياً</div>
+          </div>
+          <div class="act-card" onclick="document.getElementById('cam').click()">
+            <span class="act-icon">📷</span>
+            <div class="act-label">تصوير</div>
+            <div class="act-desc">صوّر الصفحة</div>
+          </div>
+          <div class="act-card" style="grid-column:1/-1" onclick="state.quoteMode='audio';render()">
+            <span class="act-icon">🎙️</span>
+            <div class="act-label">تسجيل صوتي</div>
+            <div class="act-desc">سجّل الاقتباس بصوتك</div>
+          </div>
+        </div>
+        <input type="file" id="cam" accept="image/*" capture="environment" onchange="handleImage(event)"/>
+        <button class="btn-secondary" onclick="state.modal='quotes';render()">رجوع</button>`;
+    } else if (qm === 'text') {
+      inner = `
+        <div class="modal-title">✍️ كتابة اقتباس</div>
+        <textarea class="textarea-field" id="qt" placeholder="اكتب الاقتباس هنا...">${state.quoteText}</textarea>
+        <button class="btn-primary" onclick="saveTextQuote()">حفظ الاقتباس</button>
+        <button class="btn-secondary" onclick="state.quoteMode=null;render()">رجوع</button>`;
+    } else if (qm === 'audio') {
+      inner = `
+        <div class="modal-title">🎙️ تسجيل صوتي</div>
+        <div class="audio-box">
+          <button class="rec-btn${state.recording?' on':''}" onclick="toggleRec()">
+            ${state.recording ? '⏹' : '🎙'}
+          </button>
+          <div class="rec-label${state.recording?' on':''}">${state.recording ? '⏺ جارٍ التسجيل...' : 'اضغط للبدء'}</div>
+          ${state.recording ? `<div class="rec-time">${fmt(state.recordingTime)}</div>` : ''}
+        </div>
+        <button class="btn-secondary" onclick="state.quoteMode=null;render()">رجوع</button>`;
+    }
+  }
+
+  else if (m === 'page' && b) {
+    const p = Math.min(100, Math.round(((parseInt(state.newPage)||0)/b.totalPages)*100));
+    inner = `
+      <div class="modal-title">🔖 آخر صفحة وصلتها</div>
+      <div class="input-group">
+        <label class="input-label">رقم الصفحة (من ${b.totalPages})</label>
+        <input class="input-field" id="pg" type="number" inputmode="numeric" placeholder="أدخل رقم الصفحة" value="${state.newPage}" oninput="state.newPage=this.value;render()"/>
+      </div>
+      <div class="prog-box">
+        <div class="prog-label">التقدم</div>
+        <div class="prog-bar-lg"><div class="prog-fill-lg" style="width:${p}%"></div></div>
+        <div class="prog-pct">${p}%</div>
+      </div>
+      <button class="btn-primary" onclick="savePage()">✓ حفظ</button>
+      <button class="btn-secondary" onclick="state.modal='book';render()">إلغاء</button>`;
+  }
+
+  else if (m === 'rating' && b) {
+    inner = `
+      <div class="modal-title">⭐ تقييم الكتاب</div>
+      <p style="text-align:center;color:#999;font-size:14px;margin-bottom:8px">كيف تقيّم "${b.title}"؟</p>
+      <div class="star-row">
+        ${[1,2,3,4,5].map(s=>`
+          <button class="star-btn" onclick="setRating(${s})">
+            <span style="color:${s<=state.tempRating?'#f6c50d':'#ddd'}">★</span>
+          </button>`).join('')}
+      </div>
+      <div class="rating-label">${RATING_LABELS[state.tempRating]||''}</div>
+      <button class="btn-primary" onclick="saveRating()">حفظ التقييم</button>
+      <button class="btn-secondary" onclick="state.modal='book';render()">إلغاء</button>`;
+  }
+
+  return `<div class="overlay" id="overlay"><div class="modal"><div class="handle"></div>${inner}</div></div>`;
+}
+
+function attachEvents() {
+  const overlay = document.getElementById('overlay');
+  if (overlay) overlay.addEventListener('click', e => { if(e.target===overlay) closeModal(); });
+}
+
+// ─── ACTIONS ─────────────────────────────────────────────────────────────────
+window.setTab = t => { state.tab=t; render(); };
+window.openAdd = () => { state.modal='add'; state.form={title:'',author:'',totalPages:'',colorIdx:0}; render(); };
+window.setColor = i => { state.form.colorIdx=i; render(); };
+
+window.openBook = id => {
+  state.selectedBook = state.books.find(b=>b.id===id);
+  state.modal='book'; render();
+};
+window.openQuotes = () => { state.modal='quotes'; render(); };
+window.openPage = () => { state.newPage=String(state.selectedBook.page); state.modal='page'; render(); };
+window.openRating = () => { state.tempRating=state.selectedBook.rating; state.modal='rating'; render(); };
+
+window.closeModal = closeModal;
+
+window.addBook = () => {
+  const title = document.getElementById('f-title')?.value?.trim();
+  const author = document.getElementById('f-author')?.value?.trim();
+  const pages = document.getElementById('f-pages')?.value;
+  if (!title) return;
+  const newBook = {
+    id: Date.now(), title,
+    author: author || 'مؤلف غير معروف',
+    status: state.tab,
+    page: 0,
+    totalPages: parseInt(pages)||300,
+    color: COVER_COLORS[state.form.colorIdx],
+    rating:0, quotes:[]
+  };
+  state.books = [...state.books, newBook];
+  saveBooks(state.books);
+  state.modal=null; render();
+};
+
+window.toggleStatus = () => {
+  const ns = state.selectedBook.status==='reading'?'done':'reading';
+  updateBook(state.selectedBook.id,{status:ns});
+  closeModal();
+};
+
+window.deleteBook = () => {
+  if (!confirm(`حذف "${state.selectedBook.title}"؟`)) return;
+  state.books = state.books.filter(b=>b.id!==state.selectedBook.id);
+  saveBooks(state.books);
+  closeModal();
+};
+
+window.deleteQuote = qid => {
+  const quotes = (state.selectedBook.quotes||[]).filter(q=>q.id!==qid);
+  updateBook(state.selectedBook.id, {quotes});
+  render();
+};
+
+window.saveTextQuote = () => {
+  const t = document.getElementById('qt')?.value?.trim();
+  if (t) addQuote('text', t);
+};
+
+window.handleImage = e => {
+  const file = e.target.files?.[0];
+  if (file) addQuote('image', `[صورة] تم حفظ اقتباس من الصورة: ${file.name}`);
+};
+
+window.toggleRec = () => {
+  if (!state.recording) {
+    state.recording=true; state.recordingTime=0;
+    recInterval = setInterval(()=>{ state.recordingTime++; render(); },1000);
+  } else {
+    clearInterval(recInterval);
+    const secs = state.recordingTime;
+    state.recording=false; state.recordingTime=0;
+    addQuote('audio', `🎙️ تسجيل صوتي — المدة: ${fmt(secs)}`);
+  }
+};
+
+window.setRating = s => { state.tempRating=s; render(); };
+window.saveRating = () => { updateBook(state.selectedBook.id,{rating:state.tempRating}); state.modal='book'; render(); };
+
+window.savePage = () => {
+  updateBook(state.selectedBook.id,{page:parseInt(state.newPage)||0});
+  state.modal='book'; render();
+};
+
+window.installApp = async () => {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  const result = await deferredInstall.userChoice;
+  deferredInstall=null; showInstallToast=false; render();
+};
+window.hideToast = () => { showInstallToast=false; render(); };
+
+// ─── Export / Import ──────────────────────────────────────────────────────────
+window.exportData = () => {
+  const data = JSON.stringify(state.books, null, 2);
+  const blob = new Blob([data], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `kutubi-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+window.importData = () => {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json';
+  input.onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const books = JSON.parse(ev.target.result);
+        if (!Array.isArray(books)) throw new Error();
+        if (!confirm(`استيراد ${books.length} كتاب؟ سيتم استبدال البيانات الحالية.`)) return;
+        state.books = books;
+        saveBooks(books);
+        render();
+      } catch(e) { alert('ملف غير صالح'); }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+};
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+// Load from IndexedDB (async), then re-render with real data
+loadBooksFromDB().then(books => {
+  if (books && books.length > 0) {
+    state.books = books;
+    render();
+  }
+});
+
+render();
+</script>
+</body>
+</html>
